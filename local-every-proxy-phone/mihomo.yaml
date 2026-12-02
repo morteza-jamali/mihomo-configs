@@ -1,0 +1,45 @@
+mixed-port: 7890
+allow-lan: false
+mode: rule
+log-level: info
+ipv6: false
+# 1. Enable UDP globally for inbounds/mixed-port
+udp: true
+
+tun:
+  enable: true
+  stack: system # or gvisor
+  dns-hijack:
+    - "any:53"
+    - "tcp://any:53"
+  auto-route: true
+  auto-detect-interface: true
+
+dns:
+  enable: true
+  listen: 0.0.0.0:1053
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  nameserver:
+    - 8.8.8.8
+    - 1.1.1.1
+
+proxies:
+  - name: "every-proxy-phone"
+    type: socks5
+    server: 192.168.88.253    # <--- Replace with your phone's IP
+    port: 1080              # <--- Replace with Every Proxy HTTP port
+    udp: true
+    # If using Every Proxy SOCKS5 instead:
+    # type: socks5
+    # server: 192.168.88.X
+    # port: 1080
+
+rules:
+  # Bypass local private network traffic so LAN / SSH won't break
+  - IP-CIDR,127.0.0.0/8,DIRECT
+  - IP-CIDR,192.168.88.0/24,DIRECT
+  - IP-CIDR,10.0.0.0/8,DIRECT
+  - IP-CIDR,172.16.0.0/12,DIRECT
+  # Route everything else through your phone
+  - MATCH,every-proxy-phone
